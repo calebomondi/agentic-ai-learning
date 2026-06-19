@@ -1,0 +1,49 @@
+import os
+from google.genai import types
+
+def write_file(working_directory: str, file_path: str, content: str) -> str:
+    abs_working_dir = os.path.abspath(working_directory)
+    abs_file_path = os.path.normpath(os.path.join(abs_working_dir, file_path))
+
+    # Check if in same path
+    verified_path = os.path.commonpath([abs_working_dir, abs_file_path]) == abs_working_dir
+    if not verified_path:
+        return f'Error: Cannot read "{file_path}" as it is outside the permitted working directory'
+    
+    # Check if file path contains a file
+    if os.path.isdir(abs_file_path):
+        return f'Error: Cannot write to "{file_path}" as it is a directory'
+    
+    if not os.path.isfile(abs_file_path):
+        parent_dir = os.path.dirname(abs_file_path)
+        try:
+            os.makedirs(parent_dir, exist_ok=True)
+        except Exception as e:
+            return f"Error: Could not create parent dirs: {parent_dir}"
+    
+    try:
+        with open(abs_file_path, "w") as f: # created file if it does not exist
+            f.write(content)
+        return f'Successfully wrote to "{file_path}" ({len(content)} characters written)'
+    except Exception as e:
+        return f"Error: Failed to write to file: {abs_file_path}"
+
+
+schema_write_file = types.FunctionDeclaration(
+    name="write_file",
+    description="Writes content to a file within the working directory, creating parent directories if they do not exist",
+    parameters=types.Schema(
+        type=types.Type.OBJECT,
+        properties={
+            "file_path": types.Schema(
+                type=types.Type.STRING,
+                description="Path to the file to write, relative to the working directory",
+            ),
+            "content": types.Schema(
+                type=types.Type.STRING,
+                description="The content to write to the file",
+            ),
+        },
+    ),
+)
+    
